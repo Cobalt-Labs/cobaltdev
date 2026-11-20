@@ -26,6 +26,32 @@ impl StorageService {
         path
     }
 
+    pub async fn upload_bytes(
+        &self,
+        username: &str,
+        filename: &str,
+        bytes: Bytes,
+    ) -> Result<(String, String, i64)> {
+        let user_dir = format!("users/{}", username);
+        let full_path = format!("{}/{}", user_dir, filename);
+        let object_path = ObjectPath::from(full_path.as_str());
+
+        let size_bytes = bytes.len() as i64;
+        let mut hasher = Hasher::new();
+        hasher.update(&bytes);
+        let checksum = hasher.finalize().to_hex().to_string();
+
+        let payload = PutPayload::from(bytes);
+        self.store.put(&object_path, payload).await?;
+
+        println!(
+            "File written: {} ({} bytes, checksum: {})",
+            full_path, size_bytes, checksum
+        );
+
+        Ok((full_path, checksum, size_bytes))
+    }
+
     pub async fn upload_file(
         &self,
         username: &str,

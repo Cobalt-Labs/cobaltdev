@@ -53,32 +53,14 @@ pub async fn upload_file_handler(
             continue;
         }
 
-        let temp_path = format!("/tmp/{}", uuid::Uuid::new_v4());
-        if let Err(e) = tokio::fs::write(&temp_path, &data).await {
-            errors.push(format!("Failed to write {}: {}", name, e));
-            continue;
-        }
-
-        let file = match tokio::fs::File::open(&temp_path).await {
-            Ok(f) => f,
-            Err(e) => {
-                errors.push(format!("Failed to open {}: {}", name, e));
-                let _ = tokio::fs::remove_file(&temp_path).await;
-                continue;
-            }
-        };
-
         let (storage_path, checksum, size_bytes) =
-            match storage.upload_file(&claims.sub, &name, file).await {
+            match storage.upload_bytes(&claims.sub, &name, data).await {
                 Ok(res) => res,
                 Err(e) => {
                     errors.push(format!("Failed to store {}: {}", name, e));
-                    let _ = tokio::fs::remove_file(&temp_path).await;
                     continue;
                 }
             };
-
-        let _ = tokio::fs::remove_file(&temp_path).await;
 
         let file_id = Uuid::new_v4().to_string();
 

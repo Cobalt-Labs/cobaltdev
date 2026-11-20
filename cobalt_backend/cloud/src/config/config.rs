@@ -18,8 +18,11 @@ impl Config {
         dotenv().ok();
 
         let storage_base_path = env::var("STORAGE_BASE_PATH").unwrap_or_else(|_| {
-            let home = env::var("HOME").unwrap_or_else(|_| "/Users/ibrah".to_string());
-            format!("{}/cloud_storage", home)
+            let home = env::var("USERPROFILE")
+                .or_else(|_| env::var("HOME"))
+                .unwrap_or_else(|_| ".".to_string());
+            let path = Path::new(&home).join("cloud_storage");
+            path.to_string_lossy().to_string()
         });
 
         println!("Using storage path: {}", storage_base_path);

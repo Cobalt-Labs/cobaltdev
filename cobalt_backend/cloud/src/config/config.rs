@@ -41,9 +41,9 @@ impl Config {
         }
 
         let port = env::var("SERVER_PORT")
-            .unwrap_or("8080".to_string())
+            .unwrap_or("8001".to_string())
             .parse()
-            .unwrap_or(8080);
+            .unwrap_or(8001);
 
         let config = Self {
             storage_base_path,

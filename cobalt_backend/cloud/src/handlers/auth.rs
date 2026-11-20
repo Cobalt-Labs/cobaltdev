@@ -74,6 +74,13 @@ pub async fn register(
         .await
         .map_err(|e| (StatusCode::CONFLICT, format!("User already exists or DB error: {}", e)))?;
 
+    // Pre-create storage directory for user
+    if let Ok(config) = crate::config::config::Config::load() {
+        let storage = crate::services::storage::StorageService::new(config.storage_base_path);
+        let user_dir = storage.get_user_dir(&payload.username);
+        let _ = std::fs::create_dir_all(&user_dir);
+    }
+
     Ok(Json(json!({"status": "User registered successfully"})))
 }
 

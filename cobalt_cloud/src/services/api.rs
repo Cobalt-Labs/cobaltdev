@@ -2,17 +2,32 @@ use anyhow::Result;
 use reqwest::multipart::{Form, Part};
 use reqwest::{Client, Response};
 
-// On Android emulator, 10.0.2.2 points to the host machine (your Mac)
-// On a physical phone, you should replace this with your Mac's local IP address
 #[cfg(target_os = "android")]
-const BACKEND_URL: &str = "http://10.0.2.2:8001"; 
+const DEFAULT_BACKEND_URL: &str = "http://10.0.2.2:8001"; 
 
 #[cfg(not(target_os = "android"))]
-const BACKEND_URL: &str = "http://localhost:8001";
+const DEFAULT_BACKEND_URL: &str = "http://127.0.0.1:8001";
+
+pub fn backend_url() -> String {
+    if let Ok(url) = std::env::var("COBALT_BACKEND_URL") {
+        let trimmed = url.trim();
+        if !trimmed.is_empty() {
+            return trimmed.trim_end_matches('/').to_string();
+        }
+    }
+    if let Some(url) = option_env!("COBALT_BACKEND_URL") {
+        let trimmed = url.trim();
+        if !trimmed.is_empty() {
+            return trimmed.trim_end_matches('/').to_string();
+        }
+    }
+    DEFAULT_BACKEND_URL.to_string()
+}
 
 pub async fn upload_file_bytes(filename: String, file_bytes: Vec<u8>, token: Option<String>) -> Result<()> {
     let client = Client::new();
-    let full_url = format!("{}/api/upload", BACKEND_URL);
+    let base = backend_url();
+    let full_url = format!("{}/api/upload", base);
 
     let part = Part::bytes(file_bytes)
         .file_name(filename.clone())
@@ -28,7 +43,7 @@ pub async fn upload_file_bytes(filename: String, file_bytes: Vec<u8>, token: Opt
     }
 
     let resp: Response = req.send().await
-        .map_err(|e| anyhow::anyhow!("Upload connection error: {}. (File: {}, Target: {})", e, filename, full_url))?;
+        .map_err(|e| anyhow::anyhow!("Upload connection error: {}. (Target: {})", e, full_url))?;
 
     if !resp.status().is_success() {
         let status = resp.status();
@@ -41,14 +56,16 @@ pub async fn upload_file_bytes(filename: String, file_bytes: Vec<u8>, token: Opt
 
 pub async fn list_files(token: Option<String>) -> Result<Vec<crate::models::FileMetadata>> {
     let client = Client::new();
-    let mut req = client.get(format!("{}/api/files", BACKEND_URL));
+    let base = backend_url();
+    let full_url = format!("{}/api/files", base);
+    let mut req = client.get(&full_url);
 
     if let Some(t) = token {
         req = req.bearer_auth(t);
     }
 
     let resp: Response = req.send().await
-        .map_err(|e| anyhow::anyhow!("Connection error: {}. (URL: {}/api/files)", e, BACKEND_URL))?;
+        .map_err(|e| anyhow::anyhow!("Connection error: {}. (Target: {})", e, full_url))?;
 
     if !resp.status().is_success() {
         let status = resp.status();
@@ -73,15 +90,18 @@ pub async fn login(username: String, password: String) -> Result<crate::hooks::u
     }
 
     let client = Client::new();
+    let base = backend_url();
+    let full_url = format!("{}/auth/login", base);
+
     let resp = client
-        .post(format!("{}/auth/login", BACKEND_URL))
+        .post(&full_url)
         .json(&serde_json::json!({
             "username": u,
             "password": p,
         }))
         .send()
         .await
-        .map_err(|e| anyhow::anyhow!("Cannot connect to server: {}. Is the backend running?", e))?;
+        .map_err(|e| anyhow::anyhow!("Cannot connect to backend ({}): {}. Make sure the server is running.", full_url, e))?;
 
     if !resp.status().is_success() {
         let status = resp.status();
@@ -111,20 +131,23 @@ pub async fn signup(username: String, password: String) -> Result<()> {
     }
 
     let client = Client::new();
+    let base = backend_url();
+    let full_url = format!("{}/auth/register", base);
+
     let resp = client
-        .post(format!("{}/auth/register", BACKEND_URL))
+        .post(&full_url)
         .json(&serde_json::json!({
             "username": u,
             "password": p,
         }))
         .send()
         .await
-        .map_err(|e| anyhow::anyhow!("Cannot connect to server: {}", e))?;
+        .map_err(|e| anyhow::anyhow!("Cannot connect to backend ({}): {}. Make sure the server is running.", full_url, e))?;
 
     if !resp.status().is_success() {
         let status = resp.status();
         let err_text = resp.text().await.unwrap_or_else(|_| "Unknown error".to_string());
-        return Err(anyhow::anyhow!("Signup failed ({}): {}", status, err_text));
+        return Err(anyhow::anyhow!("Registration failed ({}): {}", status, err_text));
     }
 
     Ok(())
@@ -138,18 +161,21 @@ pub async fn forgot_password(username: String) -> Result<String> {
     }
 
     let client = Client::new();
+    let base = backend_url();
+    let full_url = format!("{}/auth/forgot-password", base);
+
     let resp = client
-        .post(format!("{}/auth/forgot-password", BACKEND_URL))
+        .post(&full_url)
         .json(&serde_json::json!({ "username": u }))
         .send()
         .await
-        .map_err(|e| anyhow::anyhow!("Cannot connect to server: {}", e))?;
+        .map_err(|e| anyhow::anyhow!("Cannot connect to backend ({}): {}. Make sure the server is running.", full_url, e))?;
 
     if !resp.status().is_success() {
         return Err(anyhow::anyhow!("Request failed: {}", resp.status()));
     }
 
     let data: serde_json::Value = resp.json().await?;
-    let message = data["message"].as_str().unwrap_or("Request sent").to_string();
+    let message = data["message"].as_str().unwrap_or("Reset instructions dispatched").to_string();
     Ok(message)
 }

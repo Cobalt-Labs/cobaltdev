@@ -1,0 +1,16 @@
+{
+  "name": "Ibrahim Haji · CobaltDev",
+  "short_name": "CobaltDev",
+  "description": "Systems engineering portfolio of Ibrahim Haji and CobaltDev: encrypted self-hosted cloud and dual-model AI platform.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#06070A",
+  "theme_color": "#06070A",
+  "icons": [
+    {
+      "src": "/cobalt_logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

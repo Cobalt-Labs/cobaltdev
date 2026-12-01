@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/architectureexplorer.tsx","./src/components/cobaltplatformview.tsx","./src/components/herotelemetry.tsx","./src/components/motionprimitives.tsx","./src/components/navbar.tsx","./src/components/portfolioview.tsx","./src/data/portfoliodata.ts","./api/contact.ts","./api/health.ts"],"version":"5.9.3"}

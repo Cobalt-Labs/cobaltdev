@@ -1,6 +1,6 @@
 # CobaltWeb — Ibrahim Haji Portfolio & CobaltDev Platform
 
-Interactive **TypeScript (`.tsx`)** web application showcasing the systems engineering portfolio of **Ibrahim Haji** (`@ibrahim-3595`) and the **CobaltDev** product platform (`Cobalt-Labs/cobaltdev`) — an encrypted self-hosted cloud paired with a dual-model AI agent (**Cobalt AI** + **Kimi / Qwen**).
+Interactive **TypeScript (`.tsx`)** web application showcasing the systems engineering portfolio of **Ibrahim Haji** (`@ibrahim-3595`) and the **CobaltDev** product platform (`Cobalt-Labs/cobaltdev`) — an encrypted self-hosted cloud paired with a dual-model AI agent (**Cobalt Model** + **Kimi / Qwen**).
 
 ---
 

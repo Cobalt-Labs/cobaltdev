@@ -65,4 +65,4 @@ npm run dev
 npm run build
 ```
 
-> **Deployment Note**: Output directory is `dist/` (Vite production build).
+> **Deployment Note**: Output directory is `dist/` (Vite production build) · Live at [cobaltdev.vercel.app](https://cobaltdev.vercel.app).

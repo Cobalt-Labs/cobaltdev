@@ -60,20 +60,20 @@ export const Navbar: React.FC<NavbarProps> = ({ mode, onModeChange }) => {
             onModeChange("portfolio");
             window.scrollTo({ top: 0, behavior: "smooth" });
           }}
-          className="flex items-center gap-3 text-left group cursor-pointer"
+          className="flex min-w-0 items-center gap-2.5 text-left group cursor-pointer sm:gap-3"
         >
-          <div className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-[#0D101A] p-1 transition-colors group-hover:border-blue-500/40">
+          <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-[#0D101A] p-1 transition-colors group-hover:border-blue-500/40">
             <img
               src="/cobalt_logo.png"
               alt="Cobalt Labs"
               className="h-full w-full object-contain"
             />
           </div>
-          <div className="leading-tight">
-            <div className="font-display text-sm font-semibold tracking-tight text-white">
+          <div className="min-w-0 leading-tight">
+            <div className="truncate font-display text-sm font-semibold tracking-tight text-white">
               {mode === "portfolio" ? DEVELOPER_PROFILE.name : "CobaltDev"}
             </div>
-            <div className="font-mono text-[11px] text-slate-400">
+            <div className="truncate font-mono text-[11px] text-slate-400">
               {mode === "portfolio" ? "@ibrahim-3595" : "Cobalt Labs · Cloud & AI"}
             </div>
           </div>
@@ -214,6 +214,16 @@ export const Navbar: React.FC<NavbarProps> = ({ mode, onModeChange }) => {
                     {link.label}
                   </button>
                 ))}
+                <a
+                  href={mode === "portfolio" ? DEVELOPER_PROFILE.github : DEVELOPER_PROFILE.cobaltRepo}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => setMobileOpen(false)}
+                  className="mt-1 flex items-center justify-between rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-sm font-medium text-slate-200 hover:border-blue-500/40"
+                >
+                  <span>GitHub</span>
+                  <ArrowUpRight className="h-4 w-4 text-slate-400" />
+                </a>
               </div>
             </div>
           </motion.div>

@@ -116,8 +116,8 @@ export const CobaltPlatformView: React.FC<CobaltPlatformViewProps> = ({
           </button>
         </RevealBlock>
 
-        <div className="grid items-center gap-12 lg:grid-cols-12">
-          <div className="lg:col-span-7">
+        <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
+          <div className="min-w-0 lg:col-span-7">
             <RevealBlock delay={0.04}>
               <div className="mb-5 inline-flex items-center gap-2.5 rounded-full border border-cyan-400/30 bg-cyan-500/[0.08] px-3.5 py-1.5 font-mono text-xs text-cyan-300">
                 <TelemetryPulse color="#22D3EE" />
@@ -174,7 +174,7 @@ export const CobaltPlatformView: React.FC<CobaltPlatformViewProps> = ({
           </div>
 
           {/* Right SLA / Architecture Spec Sheet */}
-          <div className="lg:col-span-5">
+          <div className="min-w-0 lg:col-span-5">
             <RevealBlock delay={0.12}>
               <PrecisionCard
                 spotlightColor="rgba(34, 211, 238, 0.14)"
@@ -193,23 +193,23 @@ export const CobaltPlatformView: React.FC<CobaltPlatformViewProps> = ({
                 </div>
 
                 <div className="mt-4 space-y-3 font-mono text-xs">
-                  <div className="flex items-center justify-between rounded-lg border border-white/[0.05] bg-black/35 px-3.5 py-2.5">
+                  <div className="flex flex-col gap-1 rounded-lg border border-white/[0.05] bg-black/35 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
                     <span className="text-slate-400">Primary Model</span>
                     <span className="text-blue-400">Cobalt AI (Burn/Rust)</span>
                   </div>
-                  <div className="flex items-center justify-between rounded-lg border border-white/[0.05] bg-black/35 px-3.5 py-2.5">
+                  <div className="flex flex-col gap-1 rounded-lg border border-white/[0.05] bg-black/35 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
                     <span className="text-slate-400">Secondary Adapters</span>
                     <span className="text-cyan-300">Kimi · Qwen</span>
                   </div>
-                  <div className="flex items-center justify-between rounded-lg border border-white/[0.05] bg-black/35 px-3.5 py-2.5">
+                  <div className="flex flex-col gap-1 rounded-lg border border-white/[0.05] bg-black/35 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
                     <span className="text-slate-400">Storage Engine</span>
                     <span className="text-slate-200">Axum + SQLx + object_store</span>
                   </div>
-                  <div className="flex items-center justify-between rounded-lg border border-white/[0.05] bg-black/35 px-3.5 py-2.5">
+                  <div className="flex flex-col gap-1 rounded-lg border border-white/[0.05] bg-black/35 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
                     <span className="text-slate-400">Crypto Suite</span>
                     <span className="text-emerald-300">Argon2id + XChaCha20</span>
                   </div>
-                  <div className="flex items-center justify-between rounded-lg border border-white/[0.05] bg-black/35 px-3.5 py-2.5">
+                  <div className="flex flex-col gap-1 rounded-lg border border-white/[0.05] bg-black/35 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
                     <span className="text-slate-400">Vector Retrieval</span>
                     <span className="text-slate-200">hnsw-vecdb (Local)</span>
                   </div>
@@ -317,7 +317,7 @@ export const CobaltPlatformView: React.FC<CobaltPlatformViewProps> = ({
 
             {/* Model Switcher + Trace Console */}
             <div className="mt-6 grid gap-6 lg:grid-cols-12">
-              <div className="space-y-2.5 lg:col-span-5">
+              <div className="min-w-0 space-y-2.5 lg:col-span-5">
                 {COBALT_AGENT_MODELS.map((model) => {
                   const isActive = model.id === activeModel.id;
                   return (
@@ -350,14 +350,14 @@ export const CobaltPlatformView: React.FC<CobaltPlatformViewProps> = ({
                 })}
               </div>
 
-              <div className="flex flex-col justify-between rounded-xl border border-white/[0.08] bg-black/50 p-5 font-mono text-xs lg:col-span-7">
-                <div>
-                  <div className="flex items-center justify-between border-b border-white/[0.07] pb-3 text-[11px] text-slate-400">
-                    <span>ORCHESTRATOR TRACE · {activeModel.provider}</span>
-                    <span className="text-emerald-400">TLS + E2EE</span>
+              <div className="flex min-w-0 flex-col justify-between rounded-xl border border-white/[0.08] bg-black/50 p-4 font-mono text-xs sm:p-5 lg:col-span-7">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] pb-3 text-[11px] text-slate-400">
+                    <span className="truncate">ORCHESTRATOR TRACE · {activeModel.provider}</span>
+                    <span className="shrink-0 text-emerald-400">TLS + E2EE</span>
                   </div>
 
-                  <div className="mt-4 rounded-lg border border-white/[0.06] bg-[#0D1018] p-3 text-slate-200">
+                  <div className="mt-4 break-words rounded-lg border border-white/[0.06] bg-[#0D1018] p-3 text-slate-200">
                     <span className="text-cyan-400">prompt&gt; </span>
                     {activeModel.samplePrompt}
                   </div>
@@ -375,7 +375,7 @@ export const CobaltPlatformView: React.FC<CobaltPlatformViewProps> = ({
                             className="flex items-start gap-2 text-slate-300"
                           >
                             <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                            <span className="leading-relaxed">{line}</span>
+                            <span className="min-w-0 break-words leading-relaxed">{line}</span>
                           </motion.div>
                         ))}
                     </AnimatePresence>

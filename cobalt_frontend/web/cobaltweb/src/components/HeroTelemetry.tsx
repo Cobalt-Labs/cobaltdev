@@ -59,14 +59,14 @@ export const HeroTelemetry: React.FC = () => {
   return (
     <div className="relative rounded-2xl border border-white/[0.09] bg-[#090B11]/95 shadow-[0_24px_80px_rgba(0,0,0,0.65)] overflow-hidden">
       {/* Window Header */}
-      <div className="flex items-center justify-between border-b border-white/[0.07] bg-[#0D1018] px-4 py-3">
-        <div className="flex items-center gap-2">
-          <Terminal className="h-3.5 w-3.5 text-blue-400" />
-          <span className="font-mono text-[11px] font-medium text-slate-300">
+      <div className="flex flex-col gap-2.5 border-b border-white/[0.07] bg-[#0D1018] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-2 min-w-0">
+          <Terminal className="h-3.5 w-3.5 shrink-0 text-blue-400" />
+          <span className="truncate font-mono text-[11px] font-medium text-slate-300">
             system-inspector.rs
           </span>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           {SPEC_TABS.map((tab) => (
             <button
               key={tab.id}
@@ -110,13 +110,13 @@ export const HeroTelemetry: React.FC = () => {
             {active.lines.map((line) => (
               <div
                 key={line.key}
-                className="flex items-baseline justify-between gap-4 border-b border-white/[0.04] pb-2 last:border-b-0 last:pb-0"
+                className="flex flex-col gap-0.5 border-b border-white/[0.04] pb-2 last:border-b-0 last:pb-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"
               >
                 <span className="text-[11px] tracking-wider text-slate-500 shrink-0">
                   {line.key}
                 </span>
                 <span
-                  className={`text-right text-[12px] ${
+                  className={`break-words text-[12px] sm:text-right ${
                     line.accent ?? "text-slate-200"
                   }`}
                 >
@@ -128,10 +128,10 @@ export const HeroTelemetry: React.FC = () => {
         </AnimatePresence>
 
         {/* Footer */}
-        <div className="mt-5 flex items-center justify-between border-t border-white/[0.07] pt-3 text-[11px] text-slate-400">
-          <span className="flex items-center gap-1.5 text-emerald-400">
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            {active.footer}
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] pt-3 text-[11px] text-slate-400">
+          <span className="flex min-w-0 items-center gap-1.5 text-emerald-400">
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{active.footer}</span>
           </span>
           <span className="hidden sm:inline-flex items-center gap-1 text-slate-500">
             <Lock className="h-3 w-3" />

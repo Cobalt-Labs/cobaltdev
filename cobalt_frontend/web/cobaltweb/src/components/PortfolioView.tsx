@@ -130,8 +130,8 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
     <div className="relative">
       {/* ── HERO ── */}
       <section className="relative mx-auto max-w-7xl px-4 pt-28 pb-20 sm:px-6 lg:px-8 lg:pt-36 lg:pb-28">
-        <div className="grid items-center gap-12 lg:grid-cols-12">
-          <div className="lg:col-span-7">
+        <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
+          <div className="min-w-0 lg:col-span-7">
             <RevealBlock>
               <div className="mb-6 inline-flex items-center gap-2.5 rounded-full border border-emerald-500/25 bg-emerald-500/[0.08] px-3.5 py-1.5 text-xs font-medium text-emerald-300">
                 <TelemetryPulse color="#10B981" />
@@ -200,7 +200,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
             </RevealBlock>
           </div>
 
-          <div className="lg:col-span-5">
+          <div className="min-w-0 lg:col-span-5">
             <RevealBlock delay={0.12}>
               <HeroTelemetry />
             </RevealBlock>
@@ -303,13 +303,13 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
                 <PrecisionCard className="h-full p-6">
                   <div className="flex h-full flex-col justify-between">
                     <div>
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2.5">
+                        <div className="flex min-w-0 items-center gap-2">
                           <span className="font-mono text-xs font-semibold text-blue-400">
                             {project.index}
                           </span>
                           <span className="text-slate-700">/</span>
-                          <span className="font-mono text-[11px] uppercase tracking-wider text-slate-400">
+                          <span className="truncate font-mono text-[11px] uppercase tracking-wider text-slate-400">
                             {project.highlight}
                           </span>
                         </div>
@@ -341,11 +341,11 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
                       {/* Architectural Metrics */}
                       <div className="grid grid-cols-2 gap-2 rounded-lg border border-white/[0.06] bg-black/30 p-3">
                         {project.metrics.map((m) => (
-                          <div key={m.label}>
+                          <div key={m.label} className="min-w-0">
                             <div className="font-mono text-[10px] uppercase text-slate-500">
                               {m.label}
                             </div>
-                            <div className="font-mono text-xs font-medium text-slate-200">
+                            <div className="break-words font-mono text-xs font-medium text-slate-200">
                               {m.value}
                             </div>
                           </div>
@@ -353,7 +353,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
                       </div>
 
                       {/* Stack & Link */}
-                      <div className="flex items-center justify-between gap-3 pt-1">
+                      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                         <div className="flex flex-wrap gap-1.5">
                           {project.stack.slice(0, 4).map((tech) => (
                             <span
@@ -485,7 +485,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
         className="mx-auto max-w-7xl border-t border-white/[0.07] px-4 py-20 sm:px-6 lg:px-8"
       >
         <div className="grid gap-10 lg:grid-cols-12">
-          <div className="lg:col-span-5">
+          <div className="min-w-0 lg:col-span-5">
             <RevealBlock>
               <div className="font-mono text-xs uppercase tracking-widest text-blue-400">
                 Get In Touch
@@ -503,15 +503,15 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
                 <button
                   type="button"
                   onClick={handleCopyEmail}
-                  className="flex w-full items-center justify-between rounded-xl border border-white/[0.08] bg-[#0B0D14] px-4 py-3 text-left text-sm transition-colors hover:border-blue-500/40 cursor-pointer"
+                  className="flex w-full items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-[#0B0D14] px-4 py-3 text-left text-sm transition-colors hover:border-blue-500/40 cursor-pointer"
                 >
-                  <span className="flex items-center gap-2.5 text-slate-200">
-                    <Mail className="h-4 w-4 text-blue-400" />
-                    <span className="font-mono text-xs sm:text-sm">
+                  <span className="flex min-w-0 items-center gap-2.5 text-slate-200">
+                    <Mail className="h-4 w-4 shrink-0 text-blue-400" />
+                    <span className="truncate font-mono text-xs sm:text-sm">
                       {DEVELOPER_PROFILE.email}
                     </span>
                   </span>
-                  <span className="inline-flex items-center gap-1 font-mono text-xs text-slate-400">
+                  <span className="inline-flex shrink-0 items-center gap-1 font-mono text-xs text-slate-400">
                     {copiedEmail ? (
                       <>
                         <Check className="h-3.5 w-3.5 text-emerald-400" />
@@ -559,7 +559,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
             </RevealBlock>
           </div>
 
-          <div className="lg:col-span-7">
+          <div className="min-w-0 lg:col-span-7">
             <RevealBlock delay={0.08}>
               <PrecisionCard className="p-6 sm:p-8">
                 <form onSubmit={handleContactSubmit} className="space-y-4">

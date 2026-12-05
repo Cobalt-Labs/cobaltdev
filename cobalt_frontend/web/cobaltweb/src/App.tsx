@@ -9,7 +9,7 @@ export function App() {
   const [mode, setMode] = useState<SiteMode>("portfolio");
 
   return (
-    <div className="relative min-h-screen bg-[#06070A] text-[#F3F5F9]">
+    <div className="relative min-h-screen overflow-x-hidden bg-[#06070A] text-[#F3F5F9]">
       {/* Subtle architectural grid & top radial vignette */}
       <div
         aria-hidden

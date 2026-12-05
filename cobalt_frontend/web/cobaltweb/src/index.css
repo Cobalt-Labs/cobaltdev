@@ -11,11 +11,13 @@
     color-scheme: dark;
   }
 
+  html,
   body {
     font-family: var(--font-sans);
     background-color: #06070a;
     color: #f3f5f9;
     overflow-x: hidden;
+    max-width: 100%;
   }
 
   h1,

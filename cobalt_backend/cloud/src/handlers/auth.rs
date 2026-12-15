@@ -1,15 +1,11 @@
 use axum::{extract::State, http::StatusCode, Json};
-use argon2::{
-    password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString},
-    Argon2,
-};
-use rand::rngs::OsRng;
 use serde_json::json;
 use jsonwebtoken::{encode, Header, EncodingKey};
 use chrono::Utc;
 use sqlx::SqlitePool;
 
-use crate::models::{LoginRequest, LoginResponse, User, Claims};
+use crate::models::{ForgotPasswordRequest, LoginRequest, LoginResponse, User, Claims};
+use crate::utils::security::{hash_password, validate_password, validate_username, verify_password};
 use crate::{ResponseMsg, Contact};
 use crate::email::ContactForm;
 
@@ -17,14 +13,17 @@ pub async fn login(
     State(pool): State<SqlitePool>,
     Json(payload): Json<LoginRequest>,
 ) -> Result<Json<LoginResponse>, (StatusCode, String)> {
-    if payload.username.is_empty() || payload.password.is_empty() {
+    let username = payload.username.trim();
+    let password = payload.password.trim();
+
+    if username.is_empty() || password.is_empty() {
         return Err((StatusCode::BAD_REQUEST, "Username and password required".into()));
     }
 
     let user: Option<User> = sqlx::query_as(
         "SELECT id, username, password_hash, created_at FROM users WHERE username = ? COLLATE NOCASE"
     )
-    .bind(&payload.username)
+    .bind(username)
     .fetch_optional(&pool)
     .await
     .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, format!("DB error: {}", e)))?;
@@ -34,20 +33,24 @@ pub async fn login(
         None => return Err((StatusCode::UNAUTHORIZED, "Invalid credentials".into())),
     };
 
-    let parsed_hash = PasswordHash::new(&user.password_hash)
-        .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "Hash error".into()))?;
-
-    if Argon2::default().verify_password(payload.password.as_bytes(), &parsed_hash).is_err() {
-        return Err((StatusCode::UNAUTHORIZED, "Invalid credentials".into()));
+    match verify_password(password, &user.password_hash) {
+        Ok(true) => {}
+        Ok(false) => return Err((StatusCode::UNAUTHORIZED, "Invalid credentials".into())),
+        Err(e) => {
+            eprintln!("Password hash verification error for {}: {}", user.username, e);
+            return Err((StatusCode::UNAUTHORIZED, "Invalid credentials".into()));
+        }
     }
 
-    let config = crate::config::config::Config::load().map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    let config = crate::config::config::Config::load()
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
     let claims = Claims::new(user.username.clone());
     let token = encode(
         &Header::default(),
         &claims,
         &EncodingKey::from_secret(config.jwt_secret.as_bytes()),
-    ).map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    )
+    .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
     Ok(Json(LoginResponse { token, username: user.username }))
 }
@@ -56,28 +59,50 @@ pub async fn register(
     State(pool): State<SqlitePool>,
     Json(payload): Json<LoginRequest>,
 ) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
-    if payload.username.is_empty() || payload.password.is_empty() {
-        return Err((StatusCode::BAD_REQUEST, "Username and password required".into()));
+    let username = validate_username(&payload.username)
+        .map_err(|msg| (StatusCode::BAD_REQUEST, msg))?;
+    let password = payload.password.trim();
+    validate_password(password)
+        .map_err(|msg| (StatusCode::BAD_REQUEST, msg))?;
+
+    let existing: Option<(i64,)> = sqlx::query_as(
+        "SELECT 1 FROM users WHERE username = ? COLLATE NOCASE LIMIT 1"
+    )
+    .bind(&username)
+    .fetch_optional(&pool)
+    .await
+    .map_err(|e| {
+        eprintln!("DB error checking existing user: {}", e);
+        (StatusCode::INTERNAL_SERVER_ERROR, "Database error".into())
+    })?;
+
+    if existing.is_some() {
+        return Err((StatusCode::CONFLICT, "Username already exists".into()));
     }
 
-    let salt = SaltString::generate(&mut OsRng);
-    let argon2 = Argon2::default();
-    let password_hash = argon2.hash_password(payload.password.as_bytes(), &salt)
-        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?
-        .to_string();
+    let password_hash = hash_password(password)
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))?;
 
     sqlx::query("INSERT INTO users (username, password_hash, created_at) VALUES (?, ?, ?)")
-        .bind(&payload.username)
+        .bind(&username)
         .bind(&password_hash)
         .bind(Utc::now().to_rfc3339())
         .execute(&pool)
         .await
-        .map_err(|e| (StatusCode::CONFLICT, format!("User already exists or DB error: {}", e)))?;
+        .map_err(|e| {
+            let msg = e.to_string();
+            if msg.contains("UNIQUE constraint failed") {
+                (StatusCode::CONFLICT, "Username already exists".into())
+            } else {
+                eprintln!("DB error inserting user: {}", e);
+                (StatusCode::INTERNAL_SERVER_ERROR, "Database error".into())
+            }
+        })?;
 
     // Pre-create storage directory for user
     if let Ok(config) = crate::config::config::Config::load() {
         let storage = crate::services::storage::StorageService::new(config.storage_base_path);
-        let user_dir = storage.get_user_dir(&payload.username);
+        let user_dir = storage.get_user_dir(&username);
         let _ = std::fs::create_dir_all(&user_dir);
     }
 
@@ -89,19 +114,19 @@ pub async fn create_contact(
     Json(payload): Json<Contact>,
 ) -> Result<Json<ResponseMsg>, (StatusCode, String)> {
     let contact_form = ContactForm {
-        name: payload.name.clone(),
-        email: payload.email.clone(),
-        message: payload.message.clone(),
+        name: payload.name.trim().to_string(),
+        email: payload.email.trim().to_string(),
+        message: payload.message.trim().to_string(),
     };
-    
-    if payload.name.is_empty() || payload.email.is_empty() || payload.message.is_empty() {
+
+    if contact_form.name.is_empty() || contact_form.email.is_empty() || contact_form.message.is_empty() {
         return Err((StatusCode::BAD_REQUEST, "All fields required".into()));
     }
 
     sqlx::query("INSERT INTO contacts (name, email, message) VALUES (?, ?, ?)")
-        .bind(&payload.name)
-        .bind(&payload.email)
-        .bind(&payload.message)
+        .bind(&contact_form.name)
+        .bind(&contact_form.email)
+        .bind(&contact_form.message)
         .execute(&db)
         .await
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, format!("DB error: {}", e)))?;
@@ -116,11 +141,15 @@ pub async fn create_contact(
 }
 
 pub async fn forgot_password(
-    Json(payload): Json<serde_json::Value>,
+    Json(payload): Json<ForgotPasswordRequest>,
 ) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
-    let username = payload.get("username").and_then(|v| v.as_str()).unwrap_or("unknown");
+    let username = payload.username.trim();
+    if username.is_empty() {
+        return Err((StatusCode::BAD_REQUEST, "Username is required".into()));
+    }
+
     println!("Password reset requested for: {}", username);
-    
+
     Ok(Json(json!({
         "status": "success",
         "message": "If that username exists, a reset link has been sent to the registered email."

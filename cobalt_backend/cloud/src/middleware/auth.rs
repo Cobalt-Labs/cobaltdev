@@ -17,11 +17,15 @@ pub async fn auth_middleware(
         .and_then(|h| h.to_str().ok());
 
     let token = match auth_header {
-        Some(header) if header.starts_with("Bearer ") => &header[7..],
+        Some(header) if header.starts_with("Bearer ") => header[7..].trim(),
         _ => {
             return Err((StatusCode::UNAUTHORIZED, "Missing or invalid Authorization header".into()));
         }
     };
+
+    if token.is_empty() {
+        return Err((StatusCode::UNAUTHORIZED, "Missing bearer token".into()));
+    }
 
     let config = crate::config::config::Config::load()
         .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "Config loading error".into()))?;

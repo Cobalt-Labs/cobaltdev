@@ -1,25 +1,30 @@
 use axum::{
-    extract::Request,
+    extract::{Request, State},
+    http::StatusCode,
     middleware::Next,
     response::Response,
-    http::StatusCode,
 };
 use jsonwebtoken::{decode, DecodingKey, Validation};
 use crate::models::models::Claims;
-
+use crate::AppState;
 
 pub async fn auth_middleware(
+    State(state): State<AppState>,
     mut req: Request,
     next: Next,
 ) -> Result<Response, (StatusCode, String)> {
-    let auth_header = req.headers()
+    let auth_header = req
+        .headers()
         .get("Authorization")
         .and_then(|h| h.to_str().ok());
 
     let token = match auth_header {
         Some(header) if header.starts_with("Bearer ") => header[7..].trim(),
         _ => {
-            return Err((StatusCode::UNAUTHORIZED, "Missing or invalid Authorization header".into()));
+            return Err((
+                StatusCode::UNAUTHORIZED,
+                "Missing or invalid Authorization header".into(),
+            ));
         }
     };
 
@@ -27,17 +32,15 @@ pub async fn auth_middleware(
         return Err((StatusCode::UNAUTHORIZED, "Missing bearer token".into()));
     }
 
-    let config = crate::config::config::Config::load()
-        .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "Config loading error".into()))?;
-
     let mut validation = Validation::default();
     validation.validate_aud = false;
 
     let claims = decode::<Claims>(
         token,
-        &DecodingKey::from_secret(config.jwt_secret.as_bytes()),
+        &DecodingKey::from_secret(state.config.jwt_secret.as_bytes()),
         &validation,
-    ).map_err(|e| {
+    )
+    .map_err(|e| {
         eprintln!("JWT decode error: {:?}", e);
         (StatusCode::UNAUTHORIZED, "Invalid token".into())
     })?;

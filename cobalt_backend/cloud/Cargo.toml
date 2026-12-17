@@ -38,3 +38,4 @@ lettre = { version = "0.11", default-features = false, features = [
 object_store = { version = "0.13.2", features = ["fs"] }
 bytes = "1.0"
 blake3 = "1.8.4"
+ring = "0.17"

@@ -109,3 +109,5 @@ models/*.mpk
 **/secrets.yml
 **/secrets.yaml
 **/credentials.json
+
+.env.example

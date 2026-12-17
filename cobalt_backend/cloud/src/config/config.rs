@@ -45,31 +45,72 @@ impl Config {
             .parse()
             .unwrap_or(8001);
 
+        let is_production = env::var("COBALT_ENV")
+            .or_else(|_| env::var("RUST_ENV"))
+            .map(|v| v.eq_ignore_ascii_case("production"))
+            .unwrap_or(false);
+
+        let jwt_secret = match env::var("JWT_SECRET") {
+            Ok(s) if !s.trim().is_empty() => s,
+            _ if is_production => {
+                anyhow::bail!("JWT_SECRET must be set in production mode");
+            }
+            _ => {
+                eprintln!(
+                    "WARNING: Using default JWT secret. Set JWT_SECRET in .env for production!"
+                );
+                "super-secret-change-in-production-32-chars-min".to_string()
+            }
+        };
+
+        let encryption_key = match env::var("ENCRYPTION_KEY") {
+            Ok(s) if !s.trim().is_empty() => s,
+            _ if is_production => {
+                anyhow::bail!("ENCRYPTION_KEY must be set in production mode");
+            }
+            _ => {
+                eprintln!("WARNING: Using default encryption key. Set ENCRYPTION_KEY in .env!");
+                "dev-only-32-byte-aes-gcm-key-000".to_string()
+            }
+        };
+
+        if jwt_secret.len() < 32 {
+            if is_production {
+                anyhow::bail!("JWT_SECRET must be at least 32 characters in production");
+            }
+            eprintln!("JWT_SECRET is too short! Use at least 32 characters in production.");
+        }
+        if encryption_key.len() != 32 {
+            if is_production {
+                anyhow::bail!("ENCRYPTION_KEY must be exactly 32 bytes for AES-256-GCM");
+            }
+            eprintln!(
+                "ENCRYPTION_KEY is {} bytes (expected 32); deriving 32-byte key via BLAKE3 for dev.",
+                encryption_key.len()
+            );
+        }
+
         let config = Self {
             storage_base_path,
             db_path: env::var("DATABASE_URL")
                 .unwrap_or_else(|_| "sqlite://cobalt.db?mode=rwc".to_string()),
             server_port: port,
             _default_user: "ibrahim3595".to_string(),
-            jwt_secret: env::var("JWT_SECRET").unwrap_or_else(|_| {
-                eprintln!(
-                    "WARNING: Using default JWT secret. Set JWT_SECRET in .env for production!"
-                );
-                "super-secret-change-in-production-32-chars-min".to_string()
-            }),
-            encryption_key: env::var("ENCRYPTION_KEY").unwrap_or_else(|_| {
-                eprintln!("WARNING: Using default encryption key. Set ENCRYPTION_KEY in .env!");
-                "32-byte-secret-key-for-aes-gcm-123456".to_string()
-            }),
+            jwt_secret,
+            encryption_key,
         };
 
-        if config.jwt_secret.len() < 32 {
-            eprintln!("JWT_SECRET is too short! Use at least 32 characters in production.");
-        }
-        if config.encryption_key.len() != 32 {
-            eprintln!("ENCRYPTION_KEY should be exactly 32 bytes for AES-GCM");
-        }
-
         Ok(config)
+    }
+
+    pub fn encryption_key_bytes(&self) -> [u8; 32] {
+        let raw = self.encryption_key.as_bytes();
+        if raw.len() == 32 {
+            let mut key = [0u8; 32];
+            key.copy_from_slice(raw);
+            key
+        } else {
+            *blake3::hash(raw).as_bytes()
+        }
     }
 }

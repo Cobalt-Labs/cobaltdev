@@ -2,8 +2,14 @@ use anyhow::Result;
 use clap::Parser;
 use serde::{Deserialize, Serialize};
 use std::net::SocketAddr;
+use std::sync::Arc;
 use tracing_subscriber;
-//test 
+
+#[derive(Clone)]
+pub struct AppState {
+    pub db: sqlx::SqlitePool,
+    pub config: Arc<config::config::Config>,
+}
 mod cli;
 mod config;
 mod email;
@@ -69,18 +75,29 @@ async fn main() -> Result<()> {
                 config.server_port
             );
 
-            let app = routes::create_router().with_state(db_pool);
-
             let addr = SocketAddr::from(([0, 0, 0, 0], config.server_port));
+            let state = AppState {
+                db: db_pool,
+                config: Arc::new(config),
+            };
+            let app = routes::create_router(state);
+
             println!("Server listening on {}", addr);
 
-            axum::serve(tokio::net::TcpListener::bind(addr).await?, app).await?;
+            axum::serve(
+                tokio::net::TcpListener::bind(addr).await?,
+                app.into_make_service_with_connect_info::<SocketAddr>(),
+            )
+            .await?;
         }
 
         Commands::Upload { file_path, user } => {
             println!("Uploading {} for user: {}", file_path, user);
 
-            let storage = services::storage::StorageService::new(config.storage_base_path.clone());
+            let storage = services::storage::StorageService::with_key(
+                config.storage_base_path.clone(),
+                config.encryption_key_bytes(),
+            );
 
             let file = tokio::fs::File::open(&file_path).await?;
             let filename = std::path::Path::new(&file_path)

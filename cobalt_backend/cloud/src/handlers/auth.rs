@@ -1,4 +1,4 @@
-use axum::{extract::State, http::StatusCode, Json};
+use axum::{extract::State, http::StatusCode, Extension, Json};
 use chrono::{DateTime, Duration, Utc};
 use jsonwebtoken::{encode, EncodingKey, Header};
 use serde_json::json;
@@ -46,6 +46,12 @@ pub async fn login(
         }
     }
 
+    let storage =
+        crate::services::storage::StorageService::new(state.config.storage_base_path.clone());
+    let user_dir = storage
+        .ensure_user_dir(&user.username)
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, format!("Storage dir error: {}", e)))?;
+
     let claims = Claims::new(user.username.clone());
     let token = encode(
         &Header::default(),
@@ -57,7 +63,24 @@ pub async fn login(
     Ok(Json(LoginResponse {
         token,
         username: user.username,
+        storage_path: user_dir.to_string_lossy().to_string(),
     }))
+}
+
+pub async fn me(
+    State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
+) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
+    let storage =
+        crate::services::storage::StorageService::new(state.config.storage_base_path.clone());
+    let user_dir = storage
+        .ensure_user_dir(&claims.sub)
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, format!("Storage dir error: {}", e)))?;
+
+    Ok(Json(json!({
+        "username": claims.sub,
+        "storage_path": user_dir.to_string_lossy().to_string()
+    })))
 }
 
 pub async fn register(
@@ -102,13 +125,18 @@ pub async fn register(
             }
         })?;
 
-    // Pre-create storage directory for user
+    // Pre-create storage directory PathBuf for user
     let storage =
         crate::services::storage::StorageService::new(state.config.storage_base_path.clone());
-    let user_dir = storage.get_user_dir(&username);
-    let _ = std::fs::create_dir_all(&user_dir);
+    let user_dir = storage
+        .ensure_user_dir(&username)
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, format!("Storage dir error: {}", e)))?;
 
-    Ok(Json(json!({"status": "User registered successfully"})))
+    Ok(Json(json!({
+        "status": "User registered successfully",
+        "username": username,
+        "storage_path": user_dir.to_string_lossy().to_string()
+    })))
 }
 
 pub async fn create_contact(

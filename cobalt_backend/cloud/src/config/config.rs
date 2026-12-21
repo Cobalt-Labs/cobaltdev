@@ -33,11 +33,13 @@ impl Config {
             println!("Created storage directory: {}", storage_base_path);
         }
 
-        let user_dir = format!("{}/users/ibrahim3595", storage_base_path);
-        if !Path::new(&user_dir).exists() {
+        let user_dir = Path::new(&storage_base_path)
+            .join("users")
+            .join("ibrahim3595");
+        if !user_dir.exists() {
             std::fs::create_dir_all(&user_dir)
                 .map_err(|e| anyhow::anyhow!("Failed to create user dir: {}", e))?;
-            println!("Created user directory for ibrahim3595");
+            println!("Created user directory for ibrahim3595: {}", user_dir.display());
         }
 
         let port = env::var("SERVER_PORT")

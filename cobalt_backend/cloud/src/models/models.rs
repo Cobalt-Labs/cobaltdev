@@ -42,6 +42,7 @@ pub struct ResetPasswordRequest {
 pub struct LoginResponse {
     pub token: String,
     pub username: String,
+    pub storage_path: String,
 }
 
 #[derive(Debug, Serialize, Clone, Deserialize)]

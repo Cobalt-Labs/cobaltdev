@@ -31,7 +31,12 @@ pub fn Navbar() -> Element {
                 }
 
                 // User menu
-                div { class: "flex items-center gap-4",
+                div { class: "flex items-center gap-3",
+                    Link {
+                        to: crate::Route::ContactPage {},
+                        class: "text-xs font-medium text-zinc-400 hover:text-zinc-200 px-2.5 py-1.5 rounded-lg transition-colors",
+                        "Support"
+                    }
                     if let Some(user) = auth.read().username.clone() {
                         div { class: "flex items-center gap-3",
                             div { class: "flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#18181b] border border-zinc-800",
@@ -46,6 +51,12 @@ pub fn Navbar() -> Element {
                                 },
                                 "Sign Out"
                             }
+                        }
+                    } else {
+                        Link {
+                            to: crate::Route::LoginPage {},
+                            class: "text-xs font-medium text-white bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 rounded-lg transition-colors",
+                            "Sign In"
                         }
                     }
                 }

@@ -98,6 +98,7 @@ async fn main() -> Result<()> {
                 config.storage_base_path.clone(),
                 config.encryption_key_bytes(),
             );
+            let _ = storage.ensure_user_dir(&user);
 
             let file = tokio::fs::File::open(&file_path).await?;
             let filename = std::path::Path::new(&file_path)

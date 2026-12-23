@@ -11,7 +11,10 @@ mod hooks;
 mod components;
 mod pages;
 
-use pages::{home::HomePage, login::LoginPage, signup::SignupPage, forgot_password::ForgotPassPage};
+use pages::{
+    contact::ContactPage, forgot_password::ForgotPassPage, home::HomePage, login::LoginPage,
+    signup::SignupPage,
+};
 
 #[derive(Routable, Clone, PartialEq)]
 enum Route {
@@ -23,6 +26,8 @@ enum Route {
     SignupPage {},
     #[route("/forgot-password")]
     ForgotPassPage {},
+    #[route("/contact")]
+    ContactPage {},
 }
 
 const TAILWIND_CSS: Asset = asset!("/assets/tailwind.css");
@@ -41,9 +46,9 @@ fn App() -> Element {
 
     // Guards against the save effect overwriting localStorage before the load
     // effect has had a chance to restore the session from a previous run.
-    let mut initialized = use_signal(|| false);
+    let mut initialized = crate::hooks::use_auth::use_provide_auth_initialized();
 
-    // PERSISTENCE: Load from localStorage on startup (runs once).
+    // PERSISTENCE: Load from localStorage on startup (runs once) and sync user PathBuf via /api/auth/me.
     use_effect(move || {
         spawn(async move {
             let res = document::eval(r#"
@@ -54,8 +59,26 @@ fn App() -> Element {
 
             if let Ok(data_val) = res {
                 if let Some(data_str) = data_val.as_str() {
-                    if let Ok(state) = serde_json::from_str::<crate::hooks::use_auth::AuthState>(data_str) {
-                        *auth_state.write() = state;
+                    if let Ok(mut state) = serde_json::from_str::<crate::hooks::use_auth::AuthState>(data_str) {
+                        if let Some(token) = state.token.clone() {
+                            match crate::services::api::me(token).await {
+                                Ok(me) => {
+                                    state.username = Some(me.username);
+                                    state.storage_path = Some(me.storage_path);
+                                    *auth_state.write() = state;
+                                }
+                                Err(err) => {
+                                    let msg = err.to_string();
+                                    if msg.contains("401") || msg.contains("Unauthorized") || msg.contains("Invalid token") {
+                                        *auth_state.write() = crate::hooks::use_auth::AuthState::default();
+                                    } else {
+                                        *auth_state.write() = state;
+                                    }
+                                }
+                            }
+                        } else {
+                            *auth_state.write() = state;
+                        }
                     }
                 }
             }

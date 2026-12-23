@@ -36,6 +36,7 @@ pub fn create_router(state: AppState) -> Router {
         ));
 
     let protected_routes = Router::new()
+        .route("/auth/me", get(auth::me))
         .route("/upload", post(files::upload_file_handler))
         .route("/files", get(files::list_files_handler))
         .route("/files/{id}/download", get(files::download_file_handler))

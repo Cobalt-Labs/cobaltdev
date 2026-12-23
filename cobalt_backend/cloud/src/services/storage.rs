@@ -55,6 +55,14 @@ impl StorageService {
         path
     }
 
+    pub fn ensure_user_dir(&self, username: &str) -> Result<PathBuf> {
+        let user_dir = self.get_user_dir(username);
+        if !user_dir.exists() {
+            std::fs::create_dir_all(&user_dir)?;
+        }
+        Ok(user_dir)
+    }
+
     pub async fn upload_bytes(
         &self,
         username: &str,

@@ -9,6 +9,7 @@ pub fn SignupPage() -> Element {
     let mut show_password = use_signal(|| false);
     let mut error = use_signal(|| None::<String>);
     let mut success = use_signal(|| false);
+    let mut provisioned_path = use_signal(|| None::<String>);
     let mut is_loading = use_signal(|| false);
 
     let mut handle_submit = move || {
@@ -38,7 +39,8 @@ pub fn SignupPage() -> Element {
 
         spawn(async move {
             match api::signup(u, p).await {
-                Ok(_) => {
+                Ok(resp) => {
+                    provisioned_path.set(resp.storage_path);
                     success.set(true);
                     error.set(None);
                     is_loading.set(false);
@@ -113,6 +115,11 @@ pub fn SignupPage() -> Element {
                             h2 { class: "text-lg font-semibold text-zinc-100", "Account Created" }
                             p { class: "text-xs text-zinc-400 leading-relaxed",
                                 "Your account is active. You can now sign in to your storage workspace."
+                            }
+                            if let Some(path) = provisioned_path() {
+                                div { class: "p-2.5 rounded-xl bg-[#18181b] border border-zinc-800 text-[11px] font-mono text-zinc-300 break-all",
+                                    "Vault Path: {path}"
+                                }
                             }
                             Link {
                                 to: crate::Route::LoginPage {},

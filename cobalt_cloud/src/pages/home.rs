@@ -26,9 +26,24 @@ fn format_date(raw: &str) -> String {
 
 #[component]
 pub fn HomePage() -> Element {
+    let mut auth = crate::hooks::use_auth::use_auth_state();
+    let initialized = crate::hooks::use_auth::use_auth_initialized();
+    let nav = use_navigator();
     let files = use_files::use_files();
     let mut files_state = crate::hooks::use_files::use_files_state();
     let mut search_query = use_signal(String::new);
+    let mut action_error = use_signal(|| None::<String>);
+    let mut busy_file_id = use_signal(|| None::<String>);
+
+    // Route guard: redirect to LoginPage if unauthenticated once localStorage init finishes
+    use_effect(move || {
+        if initialized() && auth.read().token.is_none() {
+            nav.push(crate::Route::LoginPage {});
+        }
+    });
+
+    // Keep user PathBuf synced with backend /api/auth/me when logged in
+    let storage_path = auth.read().storage_path.clone();
 
     let filtered_files = use_memo(move || {
         let query = search_query().to_lowercase();
@@ -52,9 +67,34 @@ pub fn HomePage() -> Element {
                     div {
                         h1 { class: "text-xl font-semibold tracking-tight text-zinc-100", "Storage Vault" }
                         p { class: "text-xs text-zinc-400 mt-1", "Manage and store your private files securely" }
+                        if let Some(path) = storage_path {
+                            p { class: "text-[11px] font-mono text-zinc-500 mt-1.5 break-all",
+                                "Path: {path}"
+                            }
+                        }
                     }
 
-                    div { class: "flex items-center gap-3",
+                    div { class: "flex items-center gap-3 flex-wrap",
+                        button {
+                            class: "px-3 py-1.5 rounded-xl bg-[#121215] hover:bg-zinc-800 border border-zinc-800/80 text-xs text-zinc-300 transition-colors",
+                            onclick: move |_| {
+                                if let Some(token) = auth.read().token.clone() {
+                                    spawn(async move {
+                                        match crate::services::api::me(token).await {
+                                            Ok(me) => {
+                                                let mut current = auth.read().clone();
+                                                current.username = Some(me.username);
+                                                current.storage_path = Some(me.storage_path);
+                                                auth.set(current);
+                                                action_error.set(None);
+                                            }
+                                            Err(e) => action_error.set(Some(e.to_string())),
+                                        }
+                                    });
+                                }
+                            },
+                            "Sync Path"
+                        }
                         div { class: "px-3.5 py-1.5 rounded-xl bg-[#121215] border border-zinc-800/80 text-xs",
                             span { class: "text-zinc-500 mr-2", "Files:" }
                             span { class: "font-semibold text-zinc-200", "{file_count}" }
@@ -62,6 +102,17 @@ pub fn HomePage() -> Element {
                         div { class: "px-3.5 py-1.5 rounded-xl bg-[#121215] border border-zinc-800/80 text-xs",
                             span { class: "text-zinc-500 mr-2", "Used:" }
                             span { class: "font-semibold text-zinc-200", "{format_bytes(total_size)}" }
+                        }
+                    }
+                }
+
+                if let Some(err) = action_error() {
+                    div { class: "mb-6 p-3.5 bg-red-950/40 border border-red-800/40 rounded-xl text-red-300 text-xs flex items-center justify-between gap-2",
+                        span { "{err}" }
+                        button {
+                            class: "text-red-400 hover:text-red-200 text-xs",
+                            onclick: move |_| action_error.set(None),
+                            "Dismiss"
                         }
                     }
                 }
@@ -200,9 +251,63 @@ pub fn HomePage() -> Element {
                                         }
 
                                         // Right: Size & Actions
-                                        div { class: "flex items-center gap-4 shrink-0",
+                                        div { class: "flex items-center gap-2.5 shrink-0",
                                             span { class: "text-xs font-mono text-zinc-400 bg-zinc-900 px-2.5 py-1 rounded-md border border-zinc-800",
                                                 "{format_bytes(file.size_bytes)}"
+                                            }
+                                            button {
+                                                r#type: "button",
+                                                disabled: busy_file_id().as_deref() == Some(file.id.as_str()),
+                                                class: "px-2.5 py-1 rounded-md bg-[#18181b] hover:bg-indigo-600/20 border border-zinc-800 hover:border-indigo-500/40 text-xs text-zinc-300 hover:text-indigo-300 transition-colors disabled:opacity-50",
+                                                onclick: {
+                                                    let file_id = file.id.clone();
+                                                    let filename = file.filename.clone();
+                                                    move |_| {
+                                                        let file_id = file_id.clone();
+                                                        let filename = filename.clone();
+                                                        let token = auth.read().token.clone();
+                                                        busy_file_id.set(Some(file_id.clone()));
+                                                        action_error.set(None);
+                                                        spawn(async move {
+                                                            match crate::services::api::download_file(file_id, token).await {
+                                                                Ok(bytes) => {
+                                                                    let bytes_json = serde_json::to_string(&bytes).unwrap_or_else(|_| "[]".to_string());
+                                                                    let name_json = serde_json::to_string(&filename).unwrap_or_else(|_| "\"download\"".to_string());
+                                                                    let js = format!(
+                                                                        "const blob = new Blob([new Uint8Array({})]); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = {}; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);",
+                                                                        bytes_json, name_json
+                                                                    );
+                                                                    let _ = document::eval(&js).await;
+                                                                }
+                                                                Err(e) => action_error.set(Some(e.to_string())),
+                                                            }
+                                                            busy_file_id.set(None);
+                                                        });
+                                                    }
+                                                },
+                                                "Download"
+                                            }
+                                            button {
+                                                r#type: "button",
+                                                disabled: busy_file_id().as_deref() == Some(file.id.as_str()),
+                                                class: "px-2.5 py-1 rounded-md bg-[#18181b] hover:bg-red-950/50 border border-zinc-800 hover:border-red-700/50 text-xs text-zinc-400 hover:text-red-300 transition-colors disabled:opacity-50",
+                                                onclick: {
+                                                    let file_id = file.id.clone();
+                                                    move |_| {
+                                                        let file_id = file_id.clone();
+                                                        let token = auth.read().token.clone();
+                                                        busy_file_id.set(Some(file_id.clone()));
+                                                        action_error.set(None);
+                                                        spawn(async move {
+                                                            match crate::services::api::delete_file(file_id, token).await {
+                                                                Ok(_) => files_state.refresh(),
+                                                                Err(e) => action_error.set(Some(e.to_string())),
+                                                            }
+                                                            busy_file_id.set(None);
+                                                        });
+                                                    }
+                                                },
+                                                "Delete"
                                             }
                                         }
                                     }

@@ -9,6 +9,14 @@ pub fn LoginPage() -> Element {
     let mut show_password = use_signal(|| false);
     let mut error = use_signal(|| None::<String>);
     let mut is_loading = use_signal(|| false);
+    let mut backend_online = use_signal(|| None::<bool>);
+
+    // Probe backend health on mount
+    use_effect(move || {
+        spawn(async move {
+            backend_online.set(Some(crate::services::api::health_check().await.is_ok()));
+        });
+    });
 
     // If already logged in, redirect to home
     use_effect(move || {
@@ -180,12 +188,30 @@ pub fn LoginPage() -> Element {
                 }
 
                 // Footer Navigation
-                div { class: "mt-6 text-center text-xs text-zinc-400",
-                    "Don't have an account? "
-                    Link {
-                        to: crate::Route::SignupPage {},
-                        class: "text-indigo-400 hover:text-indigo-300 font-medium transition-colors ml-1",
-                        "Create one"
+                div { class: "mt-6 text-center text-xs text-zinc-400 space-y-2",
+                    div {
+                        "Don't have an account? "
+                        Link {
+                            to: crate::Route::SignupPage {},
+                            class: "text-indigo-400 hover:text-indigo-300 font-medium transition-colors ml-1",
+                            "Create one"
+                        }
+                    }
+                    div { class: "flex items-center justify-center gap-3 text-[11px] text-zinc-500",
+                        if let Some(online) = backend_online() {
+                            span { class: "inline-flex items-center gap-1.5",
+                                span {
+                                    class: if online { "w-1.5 h-1.5 rounded-full bg-emerald-400" } else { "w-1.5 h-1.5 rounded-full bg-red-400" }
+                                }
+                                if online { "API Connected" } else { "API Offline" }
+                            }
+                            span { "•" }
+                        }
+                        Link {
+                            to: crate::Route::ContactPage {},
+                            class: "hover:text-zinc-300 transition-colors",
+                            "Contact Support"
+                        }
                     }
                 }
             }
